@@ -10,6 +10,7 @@ import (
 const (
 	loadOpcode    = 0
 	readOpcode    = 1
+	notOpcode     = 2
 	writeOpcode   = 4
 	registerCount = 1 << 7
 	memorySize    = 1 << 15
@@ -62,6 +63,8 @@ func execute(memory []int32, length int) error {
 			registers[cmd.B] = memory[registers[cmd.C]]
 		case writeOpcode:
 			memory[registers[cmd.B]] = registers[cmd.C]
+		case notOpcode:
+			registers[cmd.B] = ^registers[cmd.C]
 		default:
 			return fmt.Errorf("unsupported opcode: %d", cmd.A)
 		}
