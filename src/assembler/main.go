@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/binary"
 	"encoding/json"
 	"flag"
 	"fmt"
@@ -24,6 +25,7 @@ type command struct {
 }
 
 const (
+	loadOpcode    = 0
 	registerCount = 1 << 7
 	constantLimit = 1 << 15
 )
@@ -43,7 +45,7 @@ func translate(source []sourceCommand) ([]command, error) {
 		bLimit := registerCount
 		switch item.Op {
 		case "load":
-			cmd.A = 0
+			cmd.A = loadOpcode
 			bLimit = constantLimit
 		case "read":
 			cmd.A = 1
@@ -62,10 +64,52 @@ func translate(source []sourceCommand) ([]command, error) {
 	return program, nil
 }
 
+func mask(n uint) uint32 {
+	return (1 << n) - 1
+}
+
+func encode(cmd command) []byte {
+	value := uint32(cmd.A)
+	size := 3
+	if cmd.A == loadOpcode {
+		value |= (uint32(cmd.B) & mask(15)) << 4
+		value |= (uint32(cmd.C) & mask(7)) << 19
+		size = 4
+	} else {
+		value |= (uint32(cmd.B) & mask(7)) << 4
+		value |= (uint32(cmd.C) & mask(7)) << 11
+	}
+	var data [4]byte
+	binary.LittleEndian.PutUint32(data[:], value)
+	return data[:size]
+}
+
+func printBytes(data []byte) {
+	for i, b := range data {
+		if i > 0 {
+			fmt.Print(", ")
+		}
+		fmt.Printf("0x%02X", b)
+	}
+	fmt.Println()
+}
+
+func assemble(program []command, test bool) []byte {
+	var result []byte
+	for _, cmd := range program {
+		data := encode(cmd)
+		result = append(result, data...)
+		if test {
+			printBytes(data)
+		}
+	}
+	return result
+}
+
 func run() error {
 	input := flag.String("input", "", "path to the source JSON file")
-	output := flag.String("output", "", "path to the future binary output file")
-	test := flag.Bool("test", false, "print intermediate commands")
+	output := flag.String("output", "", "path to the binary output file")
+	test := flag.Bool("test", false, "print machine code bytes")
 	flag.Parse()
 	if *input == "" || *output == "" {
 		return fmt.Errorf("usage: go run ./src/assembler -input program.json -output program.bin [-test]")
@@ -83,11 +127,11 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	if *test {
-		for _, cmd := range program {
-			fmt.Printf("A=%d, B=%d, C=%d\n", cmd.A, cmd.B, cmd.C)
-		}
+	result := assemble(program, *test)
+	if err := os.WriteFile(*output, result, 0644); err != nil {
+		return err
 	}
+	fmt.Printf("Размер двоичного файла: %d байт\n", len(result))
 	return nil
 }
 
