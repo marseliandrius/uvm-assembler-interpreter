@@ -116,6 +116,54 @@ Get-Content dump.xml
 </memory>
 ```
 
+## Этап 5. Выполнение тестовой задачи
+
+Выполнить поэлементно побитовое «не» над вектором длины 9 и записать
+результат в исходный вектор. Все три программы сначала записывают исходные
+элементы по адресам 300–308, затем читают каждый элемент, выполняют `not`
+и записывают результат по тому же адресу. Адреса выбраны за пределами
+машинного кода (216 байт), так как память команд и данных объединена.
+
+| Программа | Исходный вектор | Результат |
+| --- | --- | --- |
+| `tests/vector-1.json` | `[1, 2, 3, 4, 5, 6, 7, 8, 9]` | `[-2, -3, -4, -5, -6, -7, -8, -9, -10]` |
+| `tests/vector-2.json` | `[0, 1, 3, 7, 15, 31, 63, 127, 255]` | `[-1, -2, -4, -8, -16, -32, -64, -128, -256]` |
+| `tests/vector-3.json` | `[10, 20, 30, 40, 50, 100, 255, 1024, 32767]` | `[-11, -21, -31, -41, -51, -101, -256, -1025, -32768]` |
+
+Запуск трёх примеров:
+
+```powershell
+.\run.bat -input tests/vector-1.json -output vector.bin
+go run ./src/interpreter -input vector.bin -output dump.xml -start 300 -end 308
+Get-Content dump.xml
+
+.\run.bat -input tests/vector-2.json -output vector.bin
+go run ./src/interpreter -input vector.bin -output dump.xml -start 300 -end 308
+Get-Content dump.xml
+
+.\run.bat -input tests/vector-3.json -output vector.bin
+go run ./src/interpreter -input vector.bin -output dump.xml -start 300 -end 308
+Get-Content dump.xml
+```
+
+Каждая программа содержит 63 команды и занимает 216 байт.
+В дампе памяти должны находиться девять результатов из соответствующей
+строки таблицы. Например, для первого вектора:
+
+```xml
+<memory>
+  <cell address="300">-2</cell>
+  <cell address="301">-3</cell>
+  <cell address="302">-4</cell>
+  <cell address="303">-5</cell>
+  <cell address="304">-6</cell>
+  <cell address="305">-7</cell>
+  <cell address="306">-8</cell>
+  <cell address="307">-9</cell>
+  <cell address="308">-10</cell>
+</memory>
+```
+
 ## Аргументы командной строки
 
 Ассемблер:
@@ -174,6 +222,8 @@ go build -o interpreter.exe ./src/interpreter
 Значения по адресам 100–102 и 103–105 должны совпадать.
 Для проверки команды `not` выполнить программу из этапа 4.
 Значения по адресам 100 и 101 должны быть равны -6 и -1.
+Для итоговой задачи выполнить три программы из этапа 5 и сравнить
+значения по адресам 300–308 с ожидаемыми векторами.
 
 ## Структура проекта
 
@@ -187,7 +237,10 @@ uvm-assembler-interpreter/
 ├── tests/
 │   ├── spec-tests.json
 │   ├── copy-array.json
-│   └── not.json
+│   ├── not.json
+│   ├── vector-1.json
+│   ├── vector-2.json
+│   └── vector-3.json
 ├── .gitignore
 ├── go.mod
 ├── README.md
