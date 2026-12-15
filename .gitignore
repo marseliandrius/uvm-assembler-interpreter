@@ -1,0 +1,6 @@
+*.bin
+*.exe
+*.zip
+*.rar
+.vscode/
+.idea/
