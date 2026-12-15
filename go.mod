@@ -1,3 +1,3 @@
-module pr3-variant25
+module uvm-assembler-interpreter
 
 go 1.23
